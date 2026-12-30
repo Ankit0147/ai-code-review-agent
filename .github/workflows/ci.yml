@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install (no runtime dependencies)
+        run: pip install .
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+        env:
+          PYTHONPATH: src
+      - name: CLI demo and clean-diff smoke
+        run: |
+          ai-code-review-agent --db /tmp/ci_memory.sqlite3 demo --save
+          ai-code-review-agent --db /tmp/ci_memory.sqlite3 review examples/clean.diff
+          ai-code-review-agent --db /tmp/ci_memory.sqlite3 history
+          ai-code-review-agent --db /tmp/ci_memory.sqlite3 recall --recurring
+          ai-code-review-agent --db /tmp/ci_memory.sqlite3 prompt examples/sample.diff --budget 500 > /tmp/prompt.txt
+      - name: Approval gate smoke (decide without --confirm must fail)
+        run: |
+          if ai-code-review-agent --db /tmp/ci_memory.sqlite3 decide --decision approve --review-id 1; then
+            echo "decide without --confirm unexpectedly succeeded" >&2
+            exit 1
+          fi
+          ai-code-review-agent --db /tmp/ci_memory.sqlite3 decide --decision approve --review-id 1 --confirm
+      - name: MCP stdio smoke
+        run: |
+          printf '%s\n%s\n%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"recall_findings","arguments":{"query":""}}}' \
+            | ai-code-review-agent --db /tmp/ci_memory.sqlite3 mcp
