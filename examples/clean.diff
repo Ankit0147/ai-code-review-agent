@@ -1,0 +1,31 @@
+# SAMPLE DIFF (clean) - no seeded issues; the reviewer should find nothing.
+# Run: ai-code-review-agent review examples/clean.diff
+diff --git a/src/pricing.py b/src/pricing.py
+--- a/src/pricing.py
++++ b/src/pricing.py
+@@ -1,1 +1,8 @@
+ from decimal import Decimal
++
++def discounted_price(price: Decimal, percent: Decimal) -> Decimal:
++    """Return price reduced by percent, rounded to cents."""
++    if percent < 0 or percent > 100:
++        raise ValueError("percent must be between 0 and 100")
++    factor = (Decimal("100") - percent) / Decimal("100")
++    return (price * factor).quantize(Decimal("0.01"))
+diff --git a/tests/test_pricing.py b/tests/test_pricing.py
+--- a/tests/test_pricing.py
++++ b/tests/test_pricing.py
+@@ -1,1 +1,13 @@
+ from decimal import Decimal
++
++from src.pricing import discounted_price
++
++def test_discounted_price():
++    assert discounted_price(Decimal("200"), Decimal("25")) == Decimal("150.00")
++
++def test_discounted_price_rejects_bad_percent():
++    try:
++        discounted_price(Decimal("10"), Decimal("101"))
++    except ValueError:
++        return
++    raise AssertionError("expected ValueError")

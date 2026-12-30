@@ -1,0 +1,61 @@
+# SAMPLE DIFF - seeded issues for the demo. Not real code.
+# Every credential below is a fake demo value; never use them anywhere.
+# Run: ai-code-review-agent demo   (or: review examples/sample.diff)
+diff --git a/src/auth.py b/src/auth.py
+--- a/src/auth.py
++++ b/src/auth.py
+@@ -8,5 +8,23 @@ import os
+ import os
+ import subprocess
++
++# SAMPLE seeded issue: hardcoded credential (fake demo value).
++API_KEY = "demo-key-9f8e7d6c5b4a"
++# TODO: move the key above into config before launch
+ 
+ def find_user(conn, username):
+-    return conn.execute("SELECT id FROM users").fetchall()
++    query = "SELECT id, email FROM users WHERE name = '" + username + "'"
++    return conn.execute(query).fetchone()
++
++def run_report(name):
++    return eval("build_" + name + "()")
++
++def backup(path):
++    subprocess.run("tar -cf backup.tar " + path, shell=True)
++
++def load_config():
++    try:
++        return read_config()
++    except:
++        pass
++    print("config loaded")
+diff --git a/src/report.js b/src/report.js
+--- a/src/report.js
++++ b/src/report.js
+@@ -1,1 +1,6 @@
+ function header() { return "Report"; }
++const token = "demo-token-abcdef123456";
++function render(rows) {
++  console.log("rendering", rows.length);
++  return rows.map((r) => r.name).join(",");
++}
+diff --git a/src/utils.py b/src/utils.py
+--- a/src/utils.py
++++ b/src/utils.py
+@@ -1,1 +1,8 @@
+ import os
++
++DATABASE_URL = os.environ["DATABASE_URL"]
++
++def get_user(conn, user_id):
++    return conn.execute(
++        "SELECT id FROM users WHERE id = ?", (user_id,)
++    ).fetchone()
+diff --git a/tests/test_utils.py b/tests/test_utils.py
+--- a/tests/test_utils.py
++++ b/tests/test_utils.py
+@@ -1,1 +1,4 @@
+ from src.utils import get_user
++
++def test_get_user_uses_parameters(fake_conn):
++    assert get_user(fake_conn, 7) is not None
